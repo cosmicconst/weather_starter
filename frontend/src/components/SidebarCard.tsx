@@ -1,7 +1,7 @@
+import { useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { useStore } from '../state/store';
-import { CloudIcon, HomeIcon } from './icons';
+import { CloudIcon, HomeIcon, CloseIcon } from './icons';
 import { formatTemperature, formatTime } from './format';
-import type { KeyboardEvent } from 'react';
 import type { Location } from '../types';
 
 interface SidebarCardProps {
@@ -28,6 +28,23 @@ export function SidebarCard({ location, isHome }: SidebarCardProps) {
       onSelect();
     }
   };
+
+  const { remove } = useStore();
+  const [isDeleting, setIsDeleting] = useState(false);
+  const handleDelete = async (event: MouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation();
+    event.preventDefault();
+    if (isDeleting) return;
+    setIsDeleting(true);
+    try {
+      await remove(location.id);
+    } catch (err) {
+      // ignore - error surfaced in global store
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   return (
     <div
       role="button"
@@ -41,6 +58,16 @@ export function SidebarCard({ location, isHome }: SidebarCardProps) {
           : 'border-white/10 bg-white/[0.07] hover:bg-white/[0.12]'
       }`}
     >
+      <button
+        type="button"
+        onClick={handleDelete}
+        disabled={isDeleting}
+        aria-label="Delete location"
+        title="Delete location"
+        className="absolute right-3 top-3 z-10 rounded-full bg-white/10 p-1 text-white/80 hover:bg-white/20"
+      >
+        <CloseIcon className="h-3 w-3" />
+      </button>
       <div className="flex items-start justify-between gap-3 px-4 pt-3">
         <div className="min-w-0">
           <div className="truncate text-lg font-semibold leading-tight text-white">{area}</div>
