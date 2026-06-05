@@ -69,58 +69,6 @@ interface RegionMetadata {
   };
 }
 
-interface UvPayload {
-  code?: number;
-  errorMsg?: string;
-  data?: {
-    records?: Array<{
-      timestamp?: string;
-      updatedTimestamp?: string;
-      index?: Array<{
-        hour?: string;
-        value?: number | string;
-      }>;
-    }>;
-  };
-}
-
-interface PsiPayload {
-  code?: number;
-  errorMsg?: string;
-  data?: {
-    regionMetadata?: RegionMetadata[];
-    items?: Array<{
-      timestamp?: string;
-      updatedTimestamp?: string;
-      readings?: Record<string, Record<string, number | string>>;
-    }>;
-  };
-}
-
-interface TwentyFourHourPayload {
-  code?: number;
-  errorMsg?: string;
-  data?: {
-    records?: Array<{
-      timestamp?: string;
-      updatedTimestamp?: string;
-      general?: {
-        temperature?: {
-          low?: number | string;
-          high?: number | string;
-        };
-      };
-      periods?: Array<{
-        timePeriod?: {
-          start?: string;
-          text?: string;
-        };
-        regions?: Record<string, { text?: string; code?: string }>;
-      }>;
-    }>;
-  };
-}
-
 interface FourDayPayload {
   items?: Array<{
     update_timestamp?: string;
@@ -189,19 +137,51 @@ export class SingaporeWeatherClient {
     });
 
     const readingsPromises = [
-      this.fetchNearestReading('air-temperature', latitude, longitude).catch(() => ({ value: null, timestamp: null })),
-      this.fetchNearestReading('relative-humidity', latitude, longitude).catch(() => ({ value: null, timestamp: null })),
-      this.fetchNearestReading('rainfall', latitude, longitude).catch(() => ({ value: null, timestamp: null })),
-      this.fetchNearestReading('wind-speed', latitude, longitude).catch(() => ({ value: null, timestamp: null })),
-      this.fetchNearestReading('wind-direction', latitude, longitude).catch(() => ({ value: null, timestamp: null })),
+      this.fetchNearestReading('air-temperature', latitude, longitude).catch(() => ({
+        value: null,
+        timestamp: null,
+      })),
+      this.fetchNearestReading('relative-humidity', latitude, longitude).catch(() => ({
+        value: null,
+        timestamp: null,
+      })),
+      this.fetchNearestReading('rainfall', latitude, longitude).catch(() => ({
+        value: null,
+        timestamp: null,
+      })),
+      this.fetchNearestReading('wind-speed', latitude, longitude).catch(() => ({
+        value: null,
+        timestamp: null,
+      })),
+      this.fetchNearestReading('wind-direction', latitude, longitude).catch(() => ({
+        value: null,
+        timestamp: null,
+      })),
     ];
 
     const uvPromise = this.fetchUvIndex().catch(() => ({ value: null, timestamp: null }));
-    const airQualityPromise = this.fetchAirQuality(latitude, longitude).catch(() => ({ psi: null, pm25: null, region: null, timestamp: null }));
-    const twentyFourPromise = this.fetchTwentyFourHourForecast(latitude, longitude).catch(() => ({ low: null, high: null, periods: [], timestamp: null }));
+    const airQualityPromise = this.fetchAirQuality(latitude, longitude).catch(() => ({
+      psi: null,
+      pm25: null,
+      region: null,
+      timestamp: null,
+    }));
+    const twentyFourPromise = this.fetchTwentyFourHourForecast(latitude, longitude).catch(() => ({
+      low: null,
+      high: null,
+      periods: [],
+      timestamp: null,
+    }));
     const fourDayPromise = this.fetchFourDayForecast().catch(() => ({ days: [], timestamp: null }));
 
-    const [forecastPayload, [temp, humidity, rainfall, windSpeed, windDirection], uv, airQuality, twentyFour, fourDay] = await Promise.all([
+    const [
+      forecastPayload,
+      [temp, humidity, rainfall, windSpeed, windDirection],
+      uv,
+      airQuality,
+      twentyFour,
+      fourDay,
+    ] = await Promise.all([
       forecastPromise,
       Promise.all(readingsPromises),
       uvPromise,
@@ -211,7 +191,9 @@ export class SingaporeWeatherClient {
     ]);
 
     // Base snapshot from two-hour forecast (or an empty fallback)
-    const base = forecastPayload ? this.snapshotFromPayload(forecastPayload, latitude, longitude) : this.emptyForecastSnapshot();
+    const base = forecastPayload
+      ? this.snapshotFromPayload(forecastPayload, latitude, longitude)
+      : this.emptyForecastSnapshot();
 
     // Compose full snapshot using available data
     const snapshot: WeatherSnapshot = {
@@ -227,7 +209,10 @@ export class SingaporeWeatherClient {
       air_quality_region: airQuality?.region ?? base.area ?? null,
       forecast_low_c: twentyFour?.low ?? base.forecast_low_c,
       forecast_high_c: twentyFour?.high ?? base.forecast_high_c,
-      forecast_periods: twentyFour?.periods && twentyFour.periods.length > 0 ? twentyFour.periods : base.forecast_periods,
+      forecast_periods:
+        twentyFour?.periods && twentyFour.periods.length > 0
+          ? twentyFour.periods
+          : base.forecast_periods,
       daily_forecast: fourDay?.days && fourDay.days.length > 0 ? fourDay.days : base.daily_forecast,
       source: 'api-open.data.gov.sg',
     };
@@ -258,18 +243,23 @@ export class SingaporeWeatherClient {
 
     // Support multiple payload shapes (v2: data.stations / data.readings, v1: metadata.stations / items[0].readings)
     const stations = payload.data?.stations ?? payload.metadata?.stations ?? [];
-    const latestReading = payload.data?.readings?.[0] ?? payload.items?.[0]?.readings?.[0] ?? payload.items?.[0];
+    const latestReading =
+      payload.data?.readings?.[0] ?? payload.items?.[0]?.readings?.[0] ?? payload.items?.[0];
 
     // Normalize values array from possible shapes
     let values: Array<Record<string, unknown>> = [];
     if (latestReading) {
       if (Array.isArray(latestReading.data)) values = latestReading.data as any;
       else if (Array.isArray(latestReading.readings)) values = latestReading.readings as any;
-      else if (Array.isArray(payload.items?.[0]?.readings)) values = payload.items[0].readings as any;
+      else if (Array.isArray(payload.items?.[0]?.readings))
+        values = payload.items[0].readings as any;
     }
 
     if (stations.length === 0 || values.length === 0) {
-      return { value: null, timestamp: latestReading?.timestamp ?? payload.items?.[0]?.timestamp ?? null };
+      return {
+        value: null,
+        timestamp: latestReading?.timestamp ?? payload.items?.[0]?.timestamp ?? null,
+      };
     }
 
     const valueByStation = new Map<string, number>(
@@ -296,12 +286,21 @@ export class SingaporeWeatherClient {
   async fetchUvIndex(): Promise<{ value: number | null; timestamp: string | null }> {
     const payload: any = await this.fetchJson(`${this.apiBaseUrl()}/v2/real-time/api/uv`);
     if (payload?.code !== undefined && payload.code !== 0) {
-      throw new WeatherProviderError(payload.errorMsg ?? 'Weather provider returned an error for uv');
+      throw new WeatherProviderError(
+        payload.errorMsg ?? 'Weather provider returned an error for uv',
+      );
     }
 
     // v2: data.records[0].index ; v1: items[0].index
     const record = payload.data?.records?.[0] ?? payload.items?.[0] ?? payload.data?.items?.[0];
-    const latest = record?.index?.[0] ?? record?.index?.[0];
+    const indexArray: Array<any> = record?.index ?? [];
+    if (indexArray.length === 0) {
+      return { value: null, timestamp: record?.updatedTimestamp ?? record?.timestamp ?? null };
+    }
+
+    // Choose the most recent index entry. The API may return hourly entries
+    // in chronological order; pick the last item as the latest reading.
+    const latest = indexArray[indexArray.length - 1];
     return {
       value: numberOrNull(latest?.value ?? latest?.val ?? null),
       timestamp: record?.updatedTimestamp ?? latest?.hour ?? record?.timestamp ?? null,
@@ -324,7 +323,9 @@ export class SingaporeWeatherClient {
 
     for (const payload of [psiPayloadRaw, pm25PayloadRaw]) {
       if (payload?.code !== undefined && payload.code !== 0) {
-        throw new WeatherProviderError(payload.errorMsg ?? 'Weather provider returned an air quality error');
+        throw new WeatherProviderError(
+          payload.errorMsg ?? 'Weather provider returned an air quality error',
+        );
       }
     }
 
@@ -332,15 +333,26 @@ export class SingaporeWeatherClient {
     const pm25Payload = pm25PayloadRaw as any;
 
     // region metadata may be under data.regionMetadata (v2) or region_metadata (v1)
-    const regions = psiPayload.data?.regionMetadata ?? psiPayload.data?.region_metadata ?? psiPayload.region_metadata ?? psiPayload.data?.regionMetadata ?? [];
+    const regions =
+      psiPayload.data?.regionMetadata ??
+      psiPayload.data?.region_metadata ??
+      psiPayload.region_metadata ??
+      psiPayload.data?.regionMetadata ??
+      [];
     const region = nearestRegionName(regions, latitude, longitude);
 
-    const psiItem = psiPayload.data?.items?.[0] ?? psiPayload.items?.[0] ?? psiPayload.data?.records?.[0];
-    const pm25Item = pm25Payload.data?.items?.[0] ?? pm25Payload.items?.[0] ?? pm25Payload.data?.records?.[0];
+    const psiItem =
+      psiPayload.data?.items?.[0] ?? psiPayload.items?.[0] ?? psiPayload.data?.records?.[0];
+    const pm25Item =
+      pm25Payload.data?.items?.[0] ?? pm25Payload.items?.[0] ?? pm25Payload.data?.records?.[0];
 
     // psiItem.readings contains multiple metrics; pick the psi_twenty_four_hourly and pm25_one_hourly maps
-    const psiMap = psiItem?.readings?.psi_twenty_four_hourly ?? psiItem?.readings?.psi_twenty_four_hourly ?? undefined;
-    const pm25Map = pm25Item?.readings?.pm25_one_hourly ?? pm25Item?.readings?.pm25_one_hourly ?? undefined;
+    const psiMap =
+      psiItem?.readings?.psi_twenty_four_hourly ??
+      psiItem?.readings?.psi_twenty_four_hourly ??
+      undefined;
+    const pm25Map =
+      pm25Item?.readings?.pm25_one_hourly ?? pm25Item?.readings?.pm25_one_hourly ?? undefined;
 
     return {
       psi: valueForRegion(psiMap, region),
@@ -362,9 +374,13 @@ export class SingaporeWeatherClient {
     periods: ForecastPeriod[];
     timestamp: string | null;
   }> {
-    const payload: any = await this.fetchJson(`${this.apiBaseUrl()}/v2/real-time/api/twenty-four-hr-forecast`);
+    const payload: any = await this.fetchJson(
+      `${this.apiBaseUrl()}/v2/real-time/api/twenty-four-hr-forecast`,
+    );
     if (payload?.code !== undefined && payload.code !== 0) {
-      throw new WeatherProviderError(payload.errorMsg ?? 'Weather provider returned a 24-hour forecast error');
+      throw new WeatherProviderError(
+        payload.errorMsg ?? 'Weather provider returned a 24-hour forecast error',
+      );
     }
 
     const record = payload.data?.records?.[0] ?? payload.items?.[0] ?? payload.data?.items?.[0];
@@ -375,7 +391,11 @@ export class SingaporeWeatherClient {
       periods: (record?.periods ?? payload.data?.periods ?? [])
         .map((period: any) => ({
           label: period.timePeriod?.text ?? period.time?.start ?? period.time?.text ?? '',
-          forecast: period.regions?.[region]?.text ?? period.regions?.central?.text ?? period.regions?.[region] ?? '',
+          forecast:
+            period.regions?.[region]?.text ??
+            period.regions?.central?.text ??
+            period.regions?.[region] ??
+            '',
         }))
         .filter((period: any) => period.label && period.forecast),
       timestamp: record?.updatedTimestamp ?? record?.timestamp ?? null,
@@ -569,8 +589,11 @@ function nearestRegionName(
   let nearest: { name: string; distance: number } | null = null;
 
   for (const region of regions) {
-    const lat = Number(region.labelLocation?.latitude);
-    const lon = Number(region.labelLocation?.longitude);
+    // Support both v2 (`labelLocation`) and legacy v1 (`label_location`) shapes
+    const lat = Number(region.labelLocation?.latitude ?? (region as any).label_location?.latitude);
+    const lon = Number(
+      region.labelLocation?.longitude ?? (region as any).label_location?.longitude,
+    );
     if (!region.name || Number.isNaN(lat) || Number.isNaN(lon)) continue;
 
     const distance = (lat - latitude) ** 2 + (lon - longitude) ** 2;
@@ -625,7 +648,6 @@ function valueForRegion(
   if (!values || !region) return null;
   return numberOrNull(values[region]);
 }
-
 
 function defaultRegions(): RegionMetadata[] {
   return [

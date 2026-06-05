@@ -3,12 +3,6 @@ import { join } from 'node:path';
 
 const API_BASE = 'https://api-open.data.gov.sg/v2/real-time/api';
 
-function dist2(a, b) {
-  const dx = a.latitude - b.latitude;
-  const dy = a.longitude - b.longitude;
-  return dx * dx + dy * dy;
-}
-
 function nearestRegion(regions, lat, lon) {
   if (!Array.isArray(regions) || regions.length === 0) return null;
   let best = null;
@@ -59,14 +53,34 @@ async function run() {
   const [psiPayload, pm25Payload] = await Promise.all([
     fetchJson(`${API_BASE}/psi`),
     fetchJson(`${API_BASE}/pm25`),
-  ]).catch((e) => { console.error('AQ fetch error', e); return [null, null]; });
+  ]).catch((e) => {
+    console.error('AQ fetch error', e);
+    return [null, null];
+  });
 
-  const regions = psiPayload?.data?.region_metadata ?? psiPayload?.region_metadata ?? psiPayload?.data?.regionMetadata ?? [];
-  const psiValues = psiPayload?.data?.items?.[0]?.readings?.psi_twenty_four_hourly ?? psiPayload?.items?.[0]?.readings?.psi_twenty_four_hourly ?? null;
-  const pm25Values = pm25Payload?.data?.items?.[0]?.readings?.pm25_one_hourly ?? pm25Payload?.items?.[0]?.readings?.pm25_one_hourly ?? null;
+  const regions =
+    psiPayload?.data?.region_metadata ??
+    psiPayload?.region_metadata ??
+    psiPayload?.data?.regionMetadata ??
+    [];
+  const psiValues =
+    psiPayload?.data?.items?.[0]?.readings?.psi_twenty_four_hourly ??
+    psiPayload?.items?.[0]?.readings?.psi_twenty_four_hourly ??
+    null;
+  const pm25Values =
+    pm25Payload?.data?.items?.[0]?.readings?.pm25_one_hourly ??
+    pm25Payload?.items?.[0]?.readings?.pm25_one_hourly ??
+    null;
 
   // Fetch station-based endpoints once each
-  const endpoints = ['air-temperature','relative-humidity','rainfall','wind-speed','wind-direction','uv'];
+  const endpoints = [
+    'air-temperature',
+    'relative-humidity',
+    'rainfall',
+    'wind-speed',
+    'wind-direction',
+    'uv',
+  ];
   const endpointPayloads = {};
   for (const ep of endpoints) {
     try {
@@ -96,41 +110,52 @@ async function run() {
 
     const tempVal = (() => {
       const stations = tempPayload?.data?.stations ?? tempPayload?.metadata?.stations ?? [];
-      const readings = tempPayload?.data?.readings?.[0]?.data ?? tempPayload?.items?.[0]?.readings ?? [];
+      const readings =
+        tempPayload?.data?.readings?.[0]?.data ?? tempPayload?.items?.[0]?.readings ?? [];
       const map = new Map();
-      for (const r of readings) map.set(String(r.stationId ?? r.station_id), Number(r.value ?? r.reading ?? NaN));
+      for (const r of readings)
+        map.set(String(r.stationId ?? r.station_id), Number(r.value ?? r.reading ?? NaN));
       return nearestStationValue(stations, map, lat, lon);
     })();
 
     const humVal = (() => {
       const stations = humPayload?.data?.stations ?? humPayload?.metadata?.stations ?? [];
-      const readings = humPayload?.data?.readings?.[0]?.data ?? humPayload?.items?.[0]?.readings ?? [];
+      const readings =
+        humPayload?.data?.readings?.[0]?.data ?? humPayload?.items?.[0]?.readings ?? [];
       const map = new Map();
-      for (const r of readings) map.set(String(r.stationId ?? r.station_id), Number(r.value ?? r.reading ?? NaN));
+      for (const r of readings)
+        map.set(String(r.stationId ?? r.station_id), Number(r.value ?? r.reading ?? NaN));
       return nearestStationValue(stations, map, lat, lon);
     })();
 
     const rainVal = (() => {
       const stations = rainPayload?.data?.stations ?? rainPayload?.metadata?.stations ?? [];
-      const readings = rainPayload?.data?.readings?.[0]?.data ?? rainPayload?.items?.[0]?.readings ?? [];
+      const readings =
+        rainPayload?.data?.readings?.[0]?.data ?? rainPayload?.items?.[0]?.readings ?? [];
       const map = new Map();
-      for (const r of readings) map.set(String(r.stationId ?? r.station_id), Number(r.value ?? r.reading ?? NaN));
+      for (const r of readings)
+        map.set(String(r.stationId ?? r.station_id), Number(r.value ?? r.reading ?? NaN));
       return nearestStationValue(stations, map, lat, lon);
     })();
 
     const windSpeedVal = (() => {
-      const stations = windSpeedPayload?.data?.stations ?? windSpeedPayload?.metadata?.stations ?? [];
-      const readings = windSpeedPayload?.data?.readings?.[0]?.data ?? windSpeedPayload?.items?.[0]?.readings ?? [];
+      const stations =
+        windSpeedPayload?.data?.stations ?? windSpeedPayload?.metadata?.stations ?? [];
+      const readings =
+        windSpeedPayload?.data?.readings?.[0]?.data ?? windSpeedPayload?.items?.[0]?.readings ?? [];
       const map = new Map();
-      for (const r of readings) map.set(String(r.stationId ?? r.station_id), Number(r.value ?? r.reading ?? NaN));
+      for (const r of readings)
+        map.set(String(r.stationId ?? r.station_id), Number(r.value ?? r.reading ?? NaN));
       return nearestStationValue(stations, map, lat, lon);
     })();
 
     const windDirVal = (() => {
       const stations = windDirPayload?.data?.stations ?? windDirPayload?.metadata?.stations ?? [];
-      const readings = windDirPayload?.data?.readings?.[0]?.data ?? windDirPayload?.items?.[0]?.readings ?? [];
+      const readings =
+        windDirPayload?.data?.readings?.[0]?.data ?? windDirPayload?.items?.[0]?.readings ?? [];
       const map = new Map();
-      for (const r of readings) map.set(String(r.stationId ?? r.station_id), Number(r.value ?? r.reading ?? NaN));
+      for (const r of readings)
+        map.set(String(r.stationId ?? r.station_id), Number(r.value ?? r.reading ?? NaN));
       return nearestStationValue(stations, map, lat, lon);
     })();
 
@@ -141,7 +166,9 @@ async function run() {
     })();
 
     // Update DB
-    db.prepare(`UPDATE locations SET psi_twenty_four_hourly = ?, pm25_one_hourly = ?, air_quality_region = ?, rainfall_mm = ?, wind_speed_knots = ?, wind_direction_degrees = ?, temperature_c = ?, humidity_percent = ?, uv_index = ? WHERE id = ?`).run(
+    db.prepare(
+      `UPDATE locations SET psi_twenty_four_hourly = ?, pm25_one_hourly = ?, air_quality_region = ?, rainfall_mm = ?, wind_speed_knots = ?, wind_direction_degrees = ?, temperature_c = ?, humidity_percent = ?, uv_index = ? WHERE id = ?`,
+    ).run(
       Number.isFinite(psi) ? psi : null,
       Number.isFinite(pm25) ? pm25 : null,
       region ?? null,
@@ -154,10 +181,23 @@ async function run() {
       loc.id,
     );
 
-    console.log('Updated', loc.id, { psi, pm25, region, rainVal, windSpeedVal, windDirVal, tempVal, humVal, uvVal });
+    console.log('Updated', loc.id, {
+      psi,
+      pm25,
+      region,
+      rainVal,
+      windSpeedVal,
+      windDirVal,
+      tempVal,
+      humVal,
+      uvVal,
+    });
   }
 
   console.log('Done');
 }
 
-run().catch((e) => { console.error(e); process.exit(1); });
+run().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

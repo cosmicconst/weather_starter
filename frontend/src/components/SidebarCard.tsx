@@ -38,7 +38,7 @@ export function SidebarCard({ location, isHome }: SidebarCardProps) {
     setIsDeleting(true);
     try {
       await remove(location.id);
-    } catch (err) {
+    } catch {
       // ignore - error surfaced in global store
     } finally {
       setIsDeleting(false);

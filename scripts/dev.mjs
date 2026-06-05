@@ -8,7 +8,7 @@ const child = spawn(
   'portless',
   ['run', '--name', 'weather-starter', 'tsx', 'watch', 'backend/src/server.ts'],
   {
-    shell: true,	  
+    shell: true,
     stdio: 'inherit',
     env: {
       ...process.env,

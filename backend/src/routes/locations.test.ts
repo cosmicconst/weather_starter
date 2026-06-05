@@ -23,7 +23,9 @@ const weather: WeatherSnapshot = {
   pm25_one_hourly: 9,
   air_quality_region: 'central',
   forecast_periods: [{ label: 'Now', forecast: 'Cloudy' }],
-  daily_forecast: [{ date: '2026-05-04', forecast: 'Cloudy', temperature_low_c: 25, temperature_high_c: 32 }],
+  daily_forecast: [
+    { date: '2026-05-04', forecast: 'Cloudy', temperature_low_c: 25, temperature_high_c: 32 },
+  ],
 };
 
 describe('locations API', () => {
@@ -48,6 +50,8 @@ describe('locations API', () => {
   });
 
   afterAll(async () => {
+    const { closeStore } = await import('../db.js');
+    closeStore();
     await rm(tempDir, { recursive: true, force: true });
   });
 
@@ -71,5 +75,30 @@ describe('locations API', () => {
     const listResponse = await request(app).get('/api/locations').expect(200);
     expect(listResponse.body.locations).toHaveLength(1);
     expect(listResponse.body.locations[0].weather.condition).toBe('Cloudy');
+  });
+
+  it('rejects coordinates outside Singapore', async () => {
+    const response = await request(app)
+      .post('/api/locations')
+      .send({ latitude: 40.7128, longitude: -74.006 })
+      .expect(422);
+
+    expect(response.body).toEqual({
+      detail: 'Coordinates must be within Singapore (lat 1.1-1.5, lon 103.6-104.1)',
+    });
+  });
+
+  it('rejects duplicate coordinates', async () => {
+    await request(app)
+      .post('/api/locations')
+      .send({ latitude: 1.36, longitude: 103.86 })
+      .expect(201);
+
+    const response = await request(app)
+      .post('/api/locations')
+      .send({ latitude: 1.36, longitude: 103.86 })
+      .expect(409);
+
+    expect(response.body).toEqual({ detail: 'Location already exists' });
   });
 });

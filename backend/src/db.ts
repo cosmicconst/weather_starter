@@ -120,6 +120,10 @@ export async function resetStore(): Promise<void> {
   sqlite.prepare("DELETE FROM sqlite_sequence WHERE name = 'locations'").run();
 }
 
+export function closeStore(): void {
+  sqlite.close();
+}
+
 function weatherToColumns(weather: WeatherSnapshot) {
   return {
     condition: weather.condition,

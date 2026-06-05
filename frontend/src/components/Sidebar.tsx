@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useStore } from '../state/store';
 import { SearchIcon } from './icons';
 import { SidebarCard } from './SidebarCard';
+import { LocateButton } from './LocateButton';
 import { AddLocationForm } from './AddLocationForm';
 
 export function Sidebar() {
@@ -32,6 +33,8 @@ export function Sidebar() {
       </div>
 
       <AddLocationForm />
+
+      <LocateButton />
 
       <div className="flex flex-col gap-2 overflow-y-auto pr-1">
         {isLoading && locations.length === 0 ? (

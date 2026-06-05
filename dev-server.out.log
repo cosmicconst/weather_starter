@@ -1,0 +1,11 @@
+
+> weather-starter@0.1.0 dev
+> node scripts/dev.mjs
+
+
+portless
+
+-- Proxy is running
+-- weather-starter.localhost (auto-resolves to 127.0.0.1)
+-- Name "weather-starter" (from --name flag)
+-- Using port 4833

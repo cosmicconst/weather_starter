@@ -3,6 +3,7 @@ import { LocationIcon, RefreshIcon } from './icons';
 import { HourlyStrip } from './HourlyStrip';
 import { TenDayForecast } from './TenDayForecast';
 import { TileGrid } from './Tiles';
+import { MapCard } from './MapCard';
 import { formatTemperature, formatTime } from './format';
 
 export function Hero() {
@@ -39,9 +40,13 @@ export function Hero() {
   return (
     <main className="flex-1 overflow-y-auto">
       <div className="mx-auto flex max-w-5xl flex-col gap-3 p-6 lg:p-8">
-        <header className="flex flex-col items-center pt-6 pb-2 text-center">
+        <div className="w-full">
+          <MapCard />
+        </div>
+
+        <header className="w-full text-center pt-0 pb-2">
           {isHome && (
-            <div className="mb-2 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/70">
+            <div className="mb-2 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/70 justify-center">
               <LocationIcon className="h-3 w-3" />
               <span>Home</span>
             </div>
